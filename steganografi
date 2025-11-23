@@ -1,0 +1,77 @@
+from PIL import Image
+import numpy as np
+
+# =======================
+# Fungsi Menyisipkan Pesan
+# =======================
+def encode_message(input_image_path, output_image_path, message):
+    img = Image.open(input_image_path)
+    img_np = np.array(img)
+
+    binary_message = ''.join([format(ord(c), '08b') for c in message])
+    binary_message += "1111111111111110"   # tanda akhir
+
+    rows, cols, _ = img_np.shape
+    idx = 0
+
+    for i in range(rows):
+        for j in range(cols):
+            for k in range(3):
+                if idx < len(binary_message):
+                    pixel = img_np[i][j][k]
+                    pixel = (pixel & 254) | int(binary_message[idx])  # MASK aman
+                    img_np[i][j][k] = pixel
+                    idx += 1
+
+    encoded_img = Image.fromarray(img_np)
+    encoded_img.save(output_image_path)
+    print(f"[OK] Pesan berhasil disisipkan → {output_image_path}")
+
+
+# =======================
+# Fungsi Ekstraksi Pesan
+# =======================
+def decode_message(encoded_image_path):
+    img = Image.open(encoded_image_path)
+    img_np = np.array(img)
+
+    bits = ""
+
+    for i in range(img_np.shape[0]):
+        for j in range(img_np.shape[1]):
+            for k in range(3):
+                bits += str(img_np[i][j][k] & 1)
+
+                if bits.endswith("1111111111111110"):
+                    bits = bits[:-16]
+                    message = ""
+                    for b in range(0, len(bits), 8):
+                        byte = bits[b:b+8]
+                        message += chr(int(byte, 2))
+                    return message
+    return "[Gagal] Tidak ditemukan pesan."
+
+
+# =======================
+# Main Program
+# =======================
+if __name__ == "__main__":
+    
+    print("=== Program Steganografi Sederhana (LSB) ===")
+
+    # 1. Lokasi gambar asli
+    gambar_asli = input("Masukkan nama/ path gambar asli (misal: gambar.png): ")
+
+    # 2. Lokasi simpan gambar stego
+    gambar_stego = "hasil_stego.png"
+
+    # 3. Pesan rahasia
+    pesan_rahasia = input("Masukkan pesan rahasia: ")
+
+    # 4. Sisipkan pesan
+    encode_message(gambar_asli, gambar_stego, pesan_rahasia)
+
+    # 5. Ekstraksi kembali untuk test
+    print("\n[EKSTRAKSI ULANG]")
+    hasil = decode_message(gambar_stego)
+    print("Pesan hasil ekstraksi:", hasil)
